@@ -1,3 +1,5 @@
+from heap import MinHeap
+
 class Graph:
     def __init__(self):
         self.adj = {}
@@ -17,12 +19,6 @@ class Graph:
         # Find islands
         visited = set()
         count = 0
-        
-        undirected = {n: set() for n in self.nodes}
-        for u in self.adj:
-            for v, w in self.adj[u]:
-                undirected[u].add(v)
-                undirected[v].add(u)
 
         for node in self.nodes:
             if node not in visited:
@@ -32,8 +28,8 @@ class Graph:
                     curr = stack.pop()
                     if curr not in visited:
                         visited.add(curr)
-                        # combine sets
-                        stack.extend(undirected[curr] - visited)
+                        neighbors = [v for v, w in self.adj.get(curr, [])]
+                        stack.extend(set(neighbors) - visited)
         return count
 
     def get_summary(self):
@@ -44,6 +40,66 @@ class Graph:
 
     def get_neighbors(self, node):
         return self.adj.get(node, [])
+    
+    def find_cycles(self):
+        visited = {node: "WHITE" for node in self.nodes}
+        cycles = []
+
+        def dfs(u, path):
+            visited[u] = "GRAY"
+            path.append(u)
+
+            for v, weight in self.adj.get(u, []):
+                if visited[v] == "GRAY":
+                    cycle_start_index = path.index(v)
+                    cycles.append(path[cycle_start_index:].copy())
+                elif visited[v] == "WHITE":
+                    dfs(v, path)
+
+            path.pop()
+            visited[u] = "BLACK"
+
+        for node in self.nodes:
+            if visited[node] == "WHITE":
+                dfs(node, [])
+        
+        return cycles
+    
+    def dijkstra(self, start, end):
+        distances = {node: float('inf') for node in self.nodes}
+        distances[start] = 0
+        predecessors = {node: None for node in self.nodes}
+        
+        pq = MinHeap()
+        pq.enqueue((0, start))
+
+        while not pq.is_empty():
+            current_distance, u = pq.dequeue()
+
+            if u == end:
+                break
+
+            if current_distance > distances[u]:
+                continue
+
+            for v, weight in self.adj.get(u, []):
+                distance = current_distance + weight
+
+                if distance < distances[v]:
+                    distances[v] = distance
+                    predecessors[v] = u
+                    pq.enqueue((distance, v))
+
+        path = []
+        curr = end
+        while curr is not None:
+            path.append(curr)
+            curr = predecessors[curr]
+        path.reverse()
+
+        if distances[end] == float('inf'):
+            return [], float('inf')
+        return path, distances[end]
     
 # Example Testing
 if __name__ == "__main__":
